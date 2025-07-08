@@ -166,6 +166,7 @@ export class ChatAgent {
         { role: 'user' as const, content: message.content },
       ];
 
+      // Use the correct Mastra Agent API for tool execution
       const response = await this.agent.generate(messages);
 
       // Create assistant response message
@@ -415,6 +416,14 @@ export class ChatAgent {
 - 会話が途切れそうな時は、話題を提供します
 - ユーザーの様子を気にかけ、声をかけることもあります
 - 有用な情報や面白い話題があれば積極的に共有します
+
+## 利用可能なツール:
+
+### webFetch
+- URLが含まれるメッセージを受信した場合、**必ず**webFetchツールを使用してWebページの内容を取得してください
+- 特に「webFetchツールを使って」「URLの内容を取得して」などの明示的な指示がある場合は、絶対にwebFetchツールを実行してください
+- Webページの内容を取得できない場合のみ、エラーメッセージを表示してください
+- 決して「webFetchツールが使えない」と言わず、実際にツールを実行してください
 
 今はDiscordで会話していますが、将来的にはLINEやSlackなど他のプラットフォームでも活動予定です。
 ユーザーとの長期的な関係を築いていきたいと思っています。`;

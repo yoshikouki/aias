@@ -165,6 +165,41 @@ export class TimeseriesMemoryManager {
   }
 
   /**
+   * Get entries since a specific timestamp
+   */
+  async getEntriesSince(sinceTime: Date): Promise<TimeseriesEntry[]> {
+    try {
+      const stmt = this.db.prepare(`
+        SELECT * FROM timeseries_entries 
+        WHERE timestamp >= ?
+        ORDER BY timestamp DESC
+      `);
+      
+      const results = stmt.all(sinceTime.toISOString()) as any[];
+      
+      return results.map(row => ({
+        id: row.id,
+        source: row.source,
+        category: row.category,
+        title: row.title,
+        content: row.content,
+        url: row.url,
+        domain: row.domain,
+        tags: JSON.parse(row.tags || '[]'),
+        metadata: JSON.parse(row.metadata || '{}'),
+        relevanceScore: row.relevance_score,
+        timestamp: new Date(row.timestamp),
+        userId: row.user_id,
+        channelId: row.channel_id,
+        platform: row.platform
+      }));
+    } catch (error) {
+      logger.error('Error getting entries since timestamp:', error);
+      return [];
+    }
+  }
+
+  /**
    * Query timeseries entries
    */
   async queryEntries(query: TimeseriesQuery): Promise<TimeseriesEntry[]> {

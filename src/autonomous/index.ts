@@ -10,6 +10,7 @@ import { TriggerSystem, type Trigger, type TriggerContext } from './triggers.js'
 import { ActionSystem, type ActionContext } from './actions.js';
 import { AdvancedAutonomousActions, type ActivitySummary } from './advanced-actions.js';
 import { RSSMonitor } from './rss-monitor.js';
+import { RSSDigestGenerator } from './rss-digest.js';
 
 export interface AutonomousConfig {
   enabled: boolean;
@@ -27,9 +28,11 @@ export class AutonomousSystem {
   private actionSystem: ActionSystem;
   private advancedActions: AdvancedAutonomousActions;
   private rssMonitor: RSSMonitor;
+  private rssDigest: RSSDigestGenerator;
   private chatAgent: ChatAgent;
   private config: AutonomousConfig;
   private isInitialized = false;
+  private sendMessageCallback?: (channelId: string, platform: string, content: string) => Promise<void>;
 
   constructor(chatAgent: ChatAgent, config: AutonomousConfig, databasePath?: string) {
     this.chatAgent = chatAgent;
@@ -40,6 +43,7 @@ export class AutonomousSystem {
     this.actionSystem = new ActionSystem(chatAgent);
     this.advancedActions = new AdvancedAutonomousActions(chatAgent);
     this.rssMonitor = new RSSMonitor(chatAgent, databasePath);
+    this.rssDigest = new RSSDigestGenerator(chatAgent, databasePath);
   }
 
   /**
@@ -293,6 +297,21 @@ export class AutonomousSystem {
       },
     });
 
+    // RSS digest generation (every 12 hours)
+    this.scheduler.addTask({
+      id: 'rss_digest_generation',
+      name: 'RSS Digest Generation',
+      interval: 12 * 60 * 60 * 1000, // 12 hours
+      enabled: this.config.rssMonitoringEnabled,
+      action: async () => {
+        logger.info('Generating RSS digest...');
+        if (this.config.rssMonitoringEnabled && this.sendMessageCallback) {
+          // Send digest to aias channel (use actual channel ID from test: 1332914015432605706)
+          await this.rssDigest.sendDigest('1332914015432605706', 'discord', 12);
+        }
+      },
+    });
+
     logger.info('Default scheduled tasks added');
   }
 
@@ -537,8 +556,10 @@ export class AutonomousSystem {
    * Set RSS message sending callback
    */
   setRSSMessageCallback(callback: (channelId: string, platform: string, content: string) => Promise<void>): void {
+    this.sendMessageCallback = callback;
     if (this.config.rssMonitoringEnabled) {
       this.rssMonitor.setSendMessageCallback(callback);
+      this.rssDigest.setSendMessageCallback(callback);
     }
   }
 }
